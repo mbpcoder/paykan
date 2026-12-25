@@ -14,8 +14,36 @@ use MbpCoder\Payment\Exceptions\GatewayException;
  * framework-agnostic while reading naturally.
  *
  * Any method can be used as an entry point statically, e.g.
- * Http::acceptJson()->post(...), thanks to __callStatic forwarding to a fresh
- * instance.
+ * Http::acceptJson()->post(...). For that to work the methods themselves must
+ * stay private: PHP only invokes __callStatic for inaccessible methods, and
+ * throws an Error when a public instance method is called statically.
+ *
+ * @method self acceptJson()
+ * @method static self acceptJson()
+ * @method self asForm()
+ * @method static self asForm()
+ * @method self withHeader(string $name, string $value)
+ * @method static self withHeader(string $name, string $value)
+ * @method self withHeaders(array $headers)
+ * @method static self withHeaders(array $headers)
+ * @method self withToken(string $token, string $type = 'Bearer')
+ * @method static self withToken(string $token, string $type = 'Bearer')
+ * @method self withUserAgent(string $userAgent)
+ * @method static self withUserAgent(string $userAgent)
+ * @method self withOptions(array $options)
+ * @method static self withOptions(array $options)
+ * @method self timeout(int $seconds)
+ * @method static self timeout(int $seconds)
+ * @method self connectTimeout(int $seconds)
+ * @method static self connectTimeout(int $seconds)
+ * @method self withoutVerifying()
+ * @method static self withoutVerifying()
+ * @method Response get(string $url, array $query = [])
+ * @method static Response get(string $url, array $query = [])
+ * @method Response post(string $url, array $data = [])
+ * @method static Response post(string $url, array $data = [])
+ * @method Response put(string $url, array $data = [])
+ * @method static Response put(string $url, array $data = [])
  */
 class Http
 {
@@ -23,73 +51,98 @@ class Http
     private array $options = ['http_errors' => false];
     private bool $asForm = false;
 
+    private const METHODS = [
+        'acceptJson',
+        'asForm',
+        'withHeader',
+        'withHeaders',
+        'withToken',
+        'withUserAgent',
+        'withOptions',
+        'timeout',
+        'connectTimeout',
+        'withoutVerifying',
+        'get',
+        'post',
+        'put',
+    ];
+
     public static function __callStatic(string $name, array $arguments): mixed
     {
-        return (new self())->{$name}(...$arguments);
+        return (new self())->__call($name, $arguments);
     }
 
-    public function acceptJson(): self
+    public function __call(string $name, array $arguments): mixed
+    {
+        if (!in_array($name, self::METHODS, true)) {
+            throw new \BadMethodCallException(sprintf('Method %s::%s() does not exist.', self::class, $name));
+        }
+
+        return $this->{$name}(...$arguments);
+    }
+
+    private function acceptJson(): self
     {
         $this->headers['Accept'] = 'application/json';
         return $this;
     }
 
-    public function asForm(): self
+    private function asForm(): self
     {
         $this->asForm = true;
         $this->headers['Content-Type'] = 'application/x-www-form-urlencoded';
         return $this;
     }
 
-    public function withHeader(string $name, string $value): self
+    private function withHeader(string $name, string $value): self
     {
         $this->headers[$name] = $value;
         return $this;
     }
 
-    public function withHeaders(array $headers): self
+    private function withHeaders(array $headers): self
     {
         $this->headers = array_merge($this->headers, $headers);
         return $this;
     }
 
-    public function withToken(string $token, string $type = 'Bearer'): self
+    private function withToken(string $token, string $type = 'Bearer'): self
     {
         $this->headers['Authorization'] = trim($type . ' ' . $token);
         return $this;
     }
 
-    public function withUserAgent(string $userAgent): self
+    private function withUserAgent(string $userAgent): self
     {
         $this->headers['User-Agent'] = $userAgent;
         return $this;
     }
 
-    public function withOptions(array $options): self
+    private function withOptions(array $options): self
     {
         $this->options = array_merge($this->options, $options);
         return $this;
     }
 
-    public function timeout(int $seconds): self
+    private function timeout(int $seconds): self
     {
         $this->options['timeout'] = $seconds;
         return $this;
     }
 
-    public function connectTimeout(int $seconds): self
+    private function connectTimeout(int $seconds): self
     {
         $this->options['connect_timeout'] = $seconds;
         return $this;
     }
 
-    public function withoutVerifying(): self
+    private function withoutVerifying(): self
     {
         $this->options['verify'] = false;
         return $this;
     }
 
-    public function get(string $url, array $query = []): Response
+    private function get(string $url, array $query = []): Response
     {
         $options = $this->buildOptions();
         if ($query) {
@@ -98,14 +151,14 @@ class Http
         return $this->send('GET', $url, $options);
     }
 
-    public function post(string $url, array $data = []): Response
+    private function post(string $url, array $data = []): Response
     {
         $options = $this->buildOptions();
         $options[$this->asForm ? 'form_params' : 'json'] = $data;
         return $this->send('POST', $url, $options);
     }
 
-    public function put(string $url, array $data = []): Response
+    private function put(string $url, array $data = []): Response
     {
         $options = $this->buildOptions();
         $options[$this->asForm ? 'form_params' : 'json'] = $data;
