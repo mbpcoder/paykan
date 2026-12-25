@@ -138,8 +138,8 @@ class NextPay extends Base implements IPaymentChannel
             'currency' => 'IRR',
         ];
         $result = $this->request('post', 'verify', $data);
-        if ($result['code'] != 0) {
-            throw new GatewayException($this->translateStatus($result['code']));
+        if (($result['code'] ?? -1) != 0) {
+            throw new GatewayException($this->translateStatus($result['code'] ?? null));
         }
 
         $paymentResponse = new PaymentResponse();

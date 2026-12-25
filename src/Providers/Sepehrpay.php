@@ -64,7 +64,7 @@ class Sepehrpay extends Base implements IPaymentChannel, IRefundable
         ];
 
         $result = $this->request($url, $params);
-        $success = ($result['Status'] ?? null) == 0;
+        $success = ($result['Status'] ?? -1) == 0;
 
         $paymentResponse = new PaymentResponse();
         $paymentResponse->originalResponse = $result;
@@ -126,7 +126,7 @@ class Sepehrpay extends Base implements IPaymentChannel, IRefundable
         ];
         $result = $this->request($url, $data);
 
-        return ($result['Status'] ?? null) == 0;
+        return ($result['Status'] ?? -1) == 0;
     }
 
     #[\Override]
@@ -140,7 +140,7 @@ class Sepehrpay extends Base implements IPaymentChannel, IRefundable
         $paymentResponse->referenceCode = $params['digitalreceipt'] ?? null;
         $paymentResponse->traceNumber = $params['rrn'] ?? null;
         $paymentResponse->providerCode = $params['respcode'] ?? null;
-        $paymentResponse->paymentStatus = (($params['respcode'] ?? null) == 0)
+        $paymentResponse->paymentStatus = (($params['respcode'] ?? -1) == 0)
             ? PaymentStatus::SUCCESS
             : PaymentStatus::FAILED;
         return $paymentResponse;

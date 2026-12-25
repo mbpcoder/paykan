@@ -49,7 +49,7 @@ class Sadad extends Base implements IPaymentChannel
             'OrderId' => $trackingCode,
         ];
         $result = $this->request('post', 'Request/PaymentRequest', $data);
-        $success = ($result['ResCode'] ?? null) == 0;
+        $success = ($result['ResCode'] ?? -1) == 0;
 
         $paymentResponse = new PaymentResponse();
         $paymentResponse->originalResponse = $result;
@@ -83,7 +83,7 @@ class Sadad extends Base implements IPaymentChannel
             'SignData' => $this->encryptPkcs7((string) $paymentToken),
         ];
         $result = $this->request('post', 'Advice/Verify', $data);
-        $success = ($result['ResCode'] ?? null) == 0;
+        $success = ($result['ResCode'] ?? -1) == 0;
 
         $paymentResponse = new PaymentResponse();
         $paymentResponse->originalResponse = $result;
