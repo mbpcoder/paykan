@@ -47,7 +47,7 @@ class SadadBNPL extends Base implements IPaymentChannel
             'NationalCode' => $this->cfg('national_id', ''),
         ];
         $result = $this->request('https://bnpl.sadadpsp.ir/Bnpl/GenerateKey', 'post', $data);
-        if (($result['ResponseCode'] ?? null) != 0) {
+        if (($result['ResponseCode'] ?? -1) != 0) {
             throw new GatewayException((string) ($result['Message'] ?? 'failed'));
         }
 
@@ -81,7 +81,7 @@ class SadadBNPL extends Base implements IPaymentChannel
             'SignData' => $this->encryptPkcs7((string) $paymentToken),
         ];
         $result = $this->request('https://sadad.shaparak.ir/api/v0/BnplAdvice/Verify', 'post', $data);
-        if (($result['ResCode'] ?? null) != 0) {
+        if (($result['ResCode'] ?? -1) != 0) {
             throw new GatewayException((string) ($result['ResCode'] ?? 'failed'));
         }
 
@@ -103,7 +103,7 @@ class SadadBNPL extends Base implements IPaymentChannel
         $paymentResponse->paymentToken = $params['Token'] ?? null;
         $paymentResponse->trackingCode = isset($params['OrderId']) ? (string) $params['OrderId'] : null;
         $paymentResponse->providerCode = $params['ResCode'] ?? null;
-        $paymentResponse->paymentStatus = (($params['ResCode'] ?? null) == 0)
+        $paymentResponse->paymentStatus = (($params['ResCode'] ?? -1) == 0)
             ? PaymentStatus::SUCCESS
             : PaymentStatus::FAILED;
         return $paymentResponse;

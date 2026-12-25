@@ -50,8 +50,8 @@ class IsipaymentSamin extends Base implements IPaymentChannel
         ];
 
         $result = $this->request($url, $params);
-        if ($result['ResponseCode'] != 0) {
-            throw new GatewayException($result['ResponseInformation']);
+        if (($result['ResponseCode'] ?? -1) != 0) {
+            throw new GatewayException((string) ($result['ResponseInformation'] ?? 'failed'));
         }
 
         $paymentResponse = new PaymentResponse();
@@ -86,8 +86,8 @@ class IsipaymentSamin extends Base implements IPaymentChannel
             'CONFIRM_TRANSACTION_STATUS' => 1,
         ];
         $result = $this->request($url, $data);
-        if ($result['ResponseCode'] != 0) {
-            throw new GatewayException($this->translateStatus($result['ResponseInformation']));
+        if (($result['ResponseCode'] ?? -1) != 0) {
+            throw new GatewayException($this->translateStatus($result['ResponseInformation'] ?? null));
         }
 
         $paymentResponse = new PaymentResponse();
@@ -113,7 +113,7 @@ class IsipaymentSamin extends Base implements IPaymentChannel
         $paymentResponse->paymentToken = $params['Token'] ?? null;
         $paymentResponse->referenceCode = $params['RefNO'] ?? null;
         $paymentResponse->trackingCode = $params['MerchantReferenceNumber'] ?? null;
-        $paymentResponse->paymentStatus = (($params['ResponseCode'] ?? null) == 0)
+        $paymentResponse->paymentStatus = (($params['ResponseCode'] ?? -1) == 0)
             ? PaymentStatus::SUCCESS
             : PaymentStatus::FAILED;
         return $paymentResponse;
